@@ -10,6 +10,8 @@
   - Entrypoint: api/main.py via Uvicorn
   - Health: GET /healthz
 
+Updates on the Pi follow `.cursor/skills/update-lake`.
+
 Notes
 - External sources: Environment Agency Flood Monitoring (near-real-time) and Hydrology Time-Series archive (long retention)
 - Date params: flood-monitoring uses YYYY-MM-DD (startdate/enddate); hydrology uses mineq-date/maxeq-date
