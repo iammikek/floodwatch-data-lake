@@ -10,6 +10,36 @@ from api.utils.cache import clear_cache, clear_rate_limit
 class FakeEAClient:
     def __init__(self):
         self.calls = 0
+        self.measure_calls = []
+
+    def get_measures(self, station=None, parameter=None):
+        self.measure_calls.append(station)
+        if station == "53184":
+            return [
+                {
+                    "notation": "53184-level-stage-i-15_min-mASD",
+                    "parameter": "level",
+                    "qualifier": "Stage",
+                    "unitName": "mASD",
+                },
+                {
+                    "notation": "53184-level-stage-i-15_min-mASD",
+                    "parameter": "level",
+                    "qualifier": "Stage",
+                    "unitName": "mASD",
+                },
+                {"label": "missing notation"},
+            ]
+        if station == "531171":
+            return [
+                {
+                    "notation": "531171-level-downstream_stage-i-15_min-mAOD",
+                    "parameter": "level",
+                    "qualifier": "Downstream Stage",
+                    "unitName": "mAOD",
+                }
+            ]
+        return []
 
     def get_stations_near(self, lat, lon, dist_km, parameter=None):
         self.calls += 1
@@ -77,12 +107,36 @@ class ApiStationsTests(unittest.TestCase):
         self.assertEqual(avon["river"], "River Avon")
         self.assertEqual(avon["lat"], 51.439017)
         self.assertEqual(avon["long"], -2.62578)
+        self.assertEqual(
+            avon["gauges"],
+            [
+                {
+                    "notation": "53184-level-stage-i-15_min-mASD",
+                    "parameter": "level",
+                    "qualifier": "Stage",
+                    "unit": "mASD",
+                }
+            ],
+        )
         downstream = next(item for item in body["items"] if item["notation"] == "531171")
         self.assertIsNone(downstream["river"])
+        self.assertEqual(
+            downstream["gauges"],
+            [
+                {
+                    "notation": "531171-level-downstream_stage-i-15_min-mAOD",
+                    "parameter": "level",
+                    "qualifier": "Downstream Stage",
+                    "unit": "mAOD",
+                }
+            ],
+        )
+        self.assertEqual(self.ea.measure_calls, ["53184", "531171"])
 
         second = client.get("/v1/stations", params=params)
         self.assertEqual(second.status_code, 200)
         self.assertEqual(self.ea.calls, 1)
+        self.assertEqual(self.ea.measure_calls, ["53184", "531171"])
         self.assertEqual(second.json()["items"], body["items"])
 
     def test_stations_reject_a_bad_box_without_calling_the_agency(self):
@@ -93,9 +147,11 @@ class ApiStationsTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.ea.calls, 0)
+        self.assertEqual(self.ea.measure_calls, [])
 
     def test_stations_require_a_circle(self):
         client = TestClient(app)
         response = client.get("/v1/stations")
         self.assertEqual(response.status_code, 422)
         self.assertEqual(self.ea.calls, 0)
+        self.assertEqual(self.ea.measure_calls, [])

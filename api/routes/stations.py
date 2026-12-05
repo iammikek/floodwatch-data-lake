@@ -26,6 +26,8 @@ def get_stations(
 
     The Agency takes a centre and a radius, not a rectangle. `bbox` is
     west,south,east,north and is applied after the circle comes back.
+    Each station includes its gauges. Those are read only when this
+    response is not already cached, and they share the station TTL.
     """
     key = f"stations:{lat}:{long}:{dist}:{bbox or ''}"
     ttl = stations_ttl()

@@ -26,15 +26,26 @@ components:
         lng: { type: number, format: double }
         river_name: { type: string }
         provider: { type: string }
+    LiveGauge:
+      type: object
+      required: [notation]
+      properties:
+        notation: { type: string }
+        parameter: { type: string, nullable: true }
+        qualifier: { type: string, nullable: true }
+        unit: { type: string, nullable: true }
     LiveStation:
       type: object
-      required: [notation, label, lat, long]
+      required: [notation, label, lat, long, gauges]
       properties:
         notation: { type: string }
         label: { type: string }
         river: { type: string, nullable: true }
         lat: { type: number, format: double }
         long: { type: number, format: double }
+        gauges:
+          type: array
+          items: { $ref: '#/components/schemas/LiveGauge' }
     SeriesPoint:
       type: object
       properties:
@@ -398,7 +409,8 @@ paths:
       description: >
         Flood-monitoring accepts a centre and a radius in kilometres, not a rectangle.
         Optional bbox is west,south,east,north and drops stations that fall outside it.
-        The list is cached for STATIONS_TTL seconds (default 21600). Measures are not included.
+        The list is cached for STATIONS_TTL seconds (default 21600).
+        Each station includes its gauges. Those are fetched only when the cache is cold.
       parameters:
         - in: query
           name: lat
@@ -454,11 +466,21 @@ paths:
                         river: "River Avon"
                         lat: 51.439017
                         long: -2.62578
+                        gauges:
+                          - notation: "53184-level-stage-i-15_min-mASD"
+                            parameter: level
+                            qualifier: Stage
+                            unit: mASD
                       - notation: "531171"
                         label: "ASHTON VALE"
                         river: null
                         lat: 51.438888
                         long: -2.626483
+                        gauges:
+                          - notation: "531171-level-downstream_stage-i-15_min-mAOD"
+                            parameter: level
+                            qualifier: Downstream Stage
+                            unit: mAOD
         '400':
           description: bbox is not west,south,east,north
   /v1/warnings:

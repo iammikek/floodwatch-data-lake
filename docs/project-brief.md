@@ -15,7 +15,7 @@ The contract for each route is [api-capabilities.md](api-capabilities.md). The w
 ## What returns data
 
 - `GET /healthz`
-- `GET /v1/stations`: Environment Agency stations inside a circle (`lat`, `long`, `dist` in kilometres). Optional `bbox` is `west,south,east,north`. Cached for six hours (`STATIONS_TTL`). Measures are not included.
+- `GET /v1/stations`: Environment Agency stations inside a circle (`lat`, `long`, `dist` in kilometres). Optional `bbox` is `west,south,east,north`. Each station includes its gauges (`notation`, `parameter`, `qualifier`, `unit`). Cached for six hours (`STATIONS_TTL`). Gauges are fetched only when that cache is cold.
 - `GET /v1/warnings`: current flood warnings. `region=SOM` or `region=BRI`.
 - `GET /v1/measurements`: stage series from the monthly files on disk.
 - `GET /v1/predictions` and `GET /v1/predictions/corridors`: the Muchelney analogue only.

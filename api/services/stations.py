@@ -28,6 +28,33 @@ def _inside(lat: float, lng: float, box: Tuple[float, float, float, float]) -> b
     return west <= lng <= east and south <= lat <= north
 
 
+def _text(value: Any) -> Optional[str]:
+    if isinstance(value, str) and value.strip():
+        return value
+    return None
+
+
+def _gauges(client: EAClient, station_notation: str) -> List[Dict[str, Any]]:
+    raw = client.get_measures(station=station_notation) or []
+    seen = set()
+    gauges: List[Dict[str, Any]] = []
+    for measure in raw:
+        notation = _text(measure.get("notation"))
+        if not notation or notation in seen:
+            continue
+        seen.add(notation)
+        gauges.append(
+            {
+                "notation": notation,
+                "parameter": _text(measure.get("parameter")),
+                "qualifier": _text(measure.get("qualifier")),
+                "unit": _text(measure.get("unitName")),
+            }
+        )
+    gauges.sort(key=lambda row: row["notation"])
+    return gauges
+
+
 def list_stations(
     lat: float,
     lon: float,
@@ -60,6 +87,7 @@ def list_stations(
                 "river": river,
                 "lat": station_lat,
                 "long": station_lng,
+                "gauges": _gauges(client, notation),
             }
         )
     items.sort(key=lambda row: (row["label"].lower(), row["notation"]))
