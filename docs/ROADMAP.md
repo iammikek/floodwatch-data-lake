@@ -102,6 +102,6 @@ Depends on HiPIMS depth rasters:
 - [hipims-prep.md](hipims-prep.md) — DEM domain + deferred solver
 - [place-lidar-volume.md](place-lidar-volume.md) — volume method
 - [architecture-plan.md](architecture-plan.md) — Phase 2 HiPIMS design
-- [project-brief.md](project-brief.md) — product vision
+- [project-brief.md](project-brief.md) — what this lake serves
 - [openapi-data-lake.yaml](openapi-data-lake.yaml)
 - Flood Watch: `docs/cockpit-use-cases.md` (Live | History | Transport)
