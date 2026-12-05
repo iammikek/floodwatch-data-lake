@@ -71,3 +71,7 @@ def polygons_ttl() -> int:
 
 def measurements_ttl() -> int:
     return _get_ttl("MEASUREMENTS_TTL", 30)
+
+
+def stations_ttl() -> int:
+    return _get_ttl("STATIONS_TTL", 6 * 60 * 60)

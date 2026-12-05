@@ -12,6 +12,14 @@ class Station(BaseModel):
     provider: Optional[str] = None
 
 
+class LiveStation(BaseModel):
+    notation: str
+    label: str
+    river: Optional[str] = None
+    lat: float
+    long: float
+
+
 class SeriesPoint(BaseModel):
     t: datetime
     value: float
