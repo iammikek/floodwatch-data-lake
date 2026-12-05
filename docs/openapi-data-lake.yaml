@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Flood Watch Data Lake API
   version: 0.1.0
-  description: Data Lake endpoints for hydrology, rainfall, warnings, forecasts, and backfill jobs.
+  description: Data Lake endpoints for hydrology, stations, rainfall, warnings, forecasts, and backfill jobs.
 servers:
   - url: http://localhost:8000
     description: Local dev
@@ -26,6 +26,15 @@ components:
         lng: { type: number, format: double }
         river_name: { type: string }
         provider: { type: string }
+    LiveStation:
+      type: object
+      required: [notation, label, lat, long]
+      properties:
+        notation: { type: string }
+        label: { type: string }
+        river: { type: string, nullable: true }
+        lat: { type: number, format: double }
+        long: { type: number, format: double }
     SeriesPoint:
       type: object
       properties:
@@ -383,6 +392,75 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/RainfallResponse' }
+  /v1/stations:
+    get:
+      summary: List Environment Agency stations inside a circle
+      description: >
+        Flood-monitoring accepts a centre and a radius in kilometres, not a rectangle.
+        Optional bbox is west,south,east,north and drops stations that fall outside it.
+        The list is cached for STATIONS_TTL seconds (default 21600). Measures are not included.
+      parameters:
+        - in: query
+          name: lat
+          required: true
+          schema: { type: number, minimum: -90, maximum: 90 }
+        - in: query
+          name: long
+          required: true
+          schema: { type: number, minimum: -180, maximum: 180 }
+        - in: query
+          name: dist
+          required: true
+          description: Radius in kilometres
+          schema: { type: integer, minimum: 1, maximum: 200 }
+        - in: query
+          name: bbox
+          schema: { type: string }
+          description: Optional clip, west,south,east,north
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag:
+              description: Weak ETag for response body
+              schema: { type: string }
+            Cache-Control:
+              description: HTTP cache policy with TTL
+              schema: { type: string }
+            X-RateLimit-Limit:
+              description: Requests allowed per window
+              schema: { type: integer }
+            X-RateLimit-Remaining:
+              description: Requests remaining in current window
+              schema: { type: integer }
+            X-RateLimit-Reset:
+              description: Seconds until window resets
+              schema: { type: integer }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/LiveStation' }
+              examples:
+                bristol:
+                  summary: South Bristol to the coast
+                  value:
+                    items:
+                      - notation: "53184"
+                        label: "Ashton Vale"
+                        river: "River Avon"
+                        lat: 51.439017
+                        long: -2.62578
+                      - notation: "531171"
+                        label: "ASHTON VALE"
+                        river: null
+                        lat: 51.438888
+                        long: -2.626483
+        '400':
+          description: bbox is not west,south,east,north
   /v1/warnings:
     get:
       summary: Get flood warnings (normalized from EA)

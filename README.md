@@ -72,6 +72,9 @@ Flood Watch (Laravel) already proxies this lake. Folding the lake into Laravel w
   - GET /v1/polygons/tiles/{dataset}/{z}/{x}/{y}?region=SOM
 - Measurements:
   - GET /v1/measurements?measure_id={id}&from=YYYY-MM-DDTHH:MM:SSZ&to=YYYY-MM-DDTHH:MM:SSZ&aggregate=raw|hour|day&page=1&limit=500
+- Stations:
+  - GET /v1/stations?lat=51.45&long=-2.71&dist=20&bbox=-2.92,51.34,-2.50,51.56
+  - Circle search (`lat`, `long`, `dist` in kilometres). Optional `bbox` is `west,south,east,north` and drops stations outside the map. Cached for six hours (`STATIONS_TTL`).
 - Rate limits and caching:
   - In‑process TTL cache; per‑IP quotas
 
@@ -286,4 +289,10 @@ flowchart TD
   
   ```bash
   curl "http://localhost:8000/v1/warnings?bbox=-3.00,50.90,-2.50,51.20&min_severity=3"
+  ```
+
+- Stations (South Bristol to the coast)
+  
+  ```bash
+  curl "http://localhost:8000/v1/stations?lat=51.45&long=-2.71&dist=20&bbox=-2.92,51.34,-2.50,51.56"
   ```

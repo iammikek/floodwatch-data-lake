@@ -1,0 +1,101 @@
+import unittest
+
+from fastapi.testclient import TestClient
+
+from api.deps import get_ea_client
+from api.main import app
+from api.utils.cache import clear_cache, clear_rate_limit
+
+
+class FakeEAClient:
+    def __init__(self):
+        self.calls = 0
+
+    def get_stations_near(self, lat, lon, dist_km, parameter=None):
+        self.calls += 1
+        return [
+            {
+                "notation": "53184",
+                "label": "Ashton Vale",
+                "riverName": "River Avon",
+                "lat": 51.439017,
+                "long": -2.62578,
+            },
+            {
+                "notation": "531171",
+                "label": "ASHTON VALE",
+                "lat": 51.438888,
+                "long": -2.626483,
+            },
+            {
+                "notation": "53184",
+                "label": "Ashton Vale duplicate",
+                "riverName": "River Avon",
+                "lat": 51.439017,
+                "long": -2.62578,
+            },
+            {
+                "notation": "52230",
+                "label": "Langport",
+                "riverName": "River Parrett",
+                "lat": 51.036555,
+                "long": -2.834122,
+            },
+            {"notation": "0000", "label": "No position"},
+        ]
+
+
+class ApiStationsTests(unittest.TestCase):
+    def setUp(self):
+        self.ea = FakeEAClient()
+        app.dependency_overrides[get_ea_client] = lambda: self.ea
+        clear_rate_limit()
+        clear_cache()
+
+    def tearDown(self):
+        app.dependency_overrides.clear()
+        clear_cache()
+
+    def test_stations_clip_to_box_and_cache(self):
+        client = TestClient(app)
+        params = {
+            "lat": 51.45,
+            "long": -2.71,
+            "dist": 20,
+            "bbox": "-2.92,51.34,-2.50,51.56",
+        }
+        first = client.get("/v1/stations", params=params)
+        self.assertEqual(first.status_code, 200, msg=first.text)
+        self.assertIn("ETag", first.headers)
+        self.assertIn("Cache-Control", first.headers)
+        self.assertIn("max-age=", first.headers["Cache-Control"])
+        body = first.json()
+        notations = [item["notation"] for item in body["items"]]
+        self.assertEqual(notations, ["531171", "53184"])
+        avon = next(item for item in body["items"] if item["notation"] == "53184")
+        self.assertEqual(avon["label"], "Ashton Vale")
+        self.assertEqual(avon["river"], "River Avon")
+        self.assertEqual(avon["lat"], 51.439017)
+        self.assertEqual(avon["long"], -2.62578)
+        downstream = next(item for item in body["items"] if item["notation"] == "531171")
+        self.assertIsNone(downstream["river"])
+
+        second = client.get("/v1/stations", params=params)
+        self.assertEqual(second.status_code, 200)
+        self.assertEqual(self.ea.calls, 1)
+        self.assertEqual(second.json()["items"], body["items"])
+
+    def test_stations_reject_a_bad_box_without_calling_the_agency(self):
+        client = TestClient(app)
+        response = client.get(
+            "/v1/stations",
+            params={"lat": 51.45, "long": -2.71, "dist": 20, "bbox": "not-a-box"},
+        )
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(self.ea.calls, 0)
+
+    def test_stations_require_a_circle(self):
+        client = TestClient(app)
+        response = client.get("/v1/stations")
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual(self.ea.calls, 0)
