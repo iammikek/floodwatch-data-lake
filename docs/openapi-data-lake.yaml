@@ -409,8 +409,10 @@ paths:
       description: >
         Flood-monitoring accepts a centre and a radius in kilometres, not a rectangle.
         Optional bbox is west,south,east,north and drops stations that fall outside it.
-        The list is cached for STATIONS_TTL seconds (default 21600).
-        Each station includes its gauges. Those are fetched only when the cache is cold.
+        Each station includes its gauges. A station does not move once it is installed,
+        so the list is kept as a file under data/curated/station_lists and the Agency
+        is called only when that file is missing. Delete the file to fetch it again.
+        The process keeps a copy for STATIONS_TTL seconds (default 21600), then re-reads the file.
       parameters:
         - in: query
           name: lat

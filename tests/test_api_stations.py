@@ -1,3 +1,6 @@
+import os
+import shutil
+import tempfile
 import unittest
 
 from fastapi.testclient import TestClient
@@ -78,6 +81,8 @@ class FakeEAClient:
 class ApiStationsTests(unittest.TestCase):
     def setUp(self):
         self.ea = FakeEAClient()
+        self.catalogue = tempfile.mkdtemp()
+        os.environ["STATIONS_DIR"] = self.catalogue
         app.dependency_overrides[get_ea_client] = lambda: self.ea
         clear_rate_limit()
         clear_cache()
@@ -85,6 +90,8 @@ class ApiStationsTests(unittest.TestCase):
     def tearDown(self):
         app.dependency_overrides.clear()
         clear_cache()
+        os.environ.pop("STATIONS_DIR", None)
+        shutil.rmtree(self.catalogue, ignore_errors=True)
 
     def test_stations_clip_to_box_and_cache(self):
         client = TestClient(app)
@@ -139,6 +146,14 @@ class ApiStationsTests(unittest.TestCase):
         self.assertEqual(self.ea.measure_calls, ["53184", "531171"])
         self.assertEqual(second.json()["items"], body["items"])
 
+        clear_cache()
+        third = client.get("/v1/stations", params=params)
+        self.assertEqual(third.status_code, 200)
+        self.assertEqual(self.ea.calls, 1)
+        self.assertEqual(self.ea.measure_calls, ["53184", "531171"])
+        self.assertEqual(third.json()["items"], body["items"])
+        self.assertEqual(len(os.listdir(self.catalogue)), 1)
+
     def test_stations_reject_a_bad_box_without_calling_the_agency(self):
         client = TestClient(app)
         response = client.get(
@@ -148,6 +163,7 @@ class ApiStationsTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.ea.calls, 0)
         self.assertEqual(self.ea.measure_calls, [])
+        self.assertEqual(os.listdir(self.catalogue), [])
 
     def test_stations_require_a_circle(self):
         client = TestClient(app)
