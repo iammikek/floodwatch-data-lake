@@ -74,7 +74,7 @@ Flood Watch (Laravel) already proxies this lake. Folding the lake into Laravel w
   - GET /v1/measurements?measure_id={id}&from=YYYY-MM-DDTHH:MM:SSZ&to=YYYY-MM-DDTHH:MM:SSZ&aggregate=raw|hour|day&page=1&limit=500
 - Stations:
   - GET /v1/stations?lat=51.45&long=-2.71&dist=20&bbox=-2.92,51.34,-2.50,51.56
-  - Circle search (`lat`, `long`, `dist` in kilometres). Optional `bbox` is `west,south,east,north` and drops stations outside the map. Cached for six hours (`STATIONS_TTL`).
+  - Circle search (`lat`, `long`, `dist` in kilometres). Optional `bbox` is `west,south,east,north` and drops stations outside the map. Each station includes its gauges. The list is kept as a file, because a station does not move once it is installed.
 - Rate limits and caching:
   - In‑process TTL cache; per‑IP quotas
 

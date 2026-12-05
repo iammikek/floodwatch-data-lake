@@ -12,12 +12,20 @@ class Station(BaseModel):
     provider: Optional[str] = None
 
 
+class LiveGauge(BaseModel):
+    notation: str
+    parameter: Optional[str] = None
+    qualifier: Optional[str] = None
+    unit: Optional[str] = None
+
+
 class LiveStation(BaseModel):
     notation: str
     label: str
     river: Optional[str] = None
     lat: float
     long: float
+    gauges: List[LiveGauge] = []
 
 
 class SeriesPoint(BaseModel):
