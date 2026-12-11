@@ -12,6 +12,9 @@ class EAClient:
         self.backoff = backoff
         self._client = httpx.Client(timeout=self.timeout)
 
+    def close(self) -> None:
+        self._client.close()
+
     def _get(self, path: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         url = f"{self.base_url.rstrip('/')}/{path.lstrip('/')}"
         attempt = 0

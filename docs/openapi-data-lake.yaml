@@ -409,10 +409,11 @@ paths:
       description: >
         Flood-monitoring accepts a centre and a radius in kilometres, not a rectangle.
         Optional bbox is west,south,east,north and drops stations that fall outside it.
-        Each station includes its gauges. A station does not move once it is installed,
-        so the list is kept as a file under data/curated/station_lists and the Agency
-        is called only when that file is missing. Delete the file to fetch it again.
-        The process keeps a copy for STATIONS_TTL seconds (default 21600), then re-reads the file.
+        The station list is saved and returned before the gauge calls. Gauges are
+        written into the same file as they arrive. gauges_pending is true until
+        every station has been asked. A finished list is kept for STATIONS_TTL
+        seconds (default 21600). An unfinished list is not cached in memory.
+        Delete the file to fetch the catalogue again.
       parameters:
         - in: query
           name: lat
@@ -458,6 +459,9 @@ paths:
                   items:
                     type: array
                     items: { $ref: '#/components/schemas/LiveStation' }
+                  gauges_pending:
+                    type: boolean
+                    description: True while some stations in this list still need gauges.
               examples:
                 bristol:
                   summary: South Bristol to the coast

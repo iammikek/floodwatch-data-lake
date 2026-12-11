@@ -28,6 +28,11 @@ class LiveStation(BaseModel):
     gauges: List[LiveGauge] = []
 
 
+class StationList(BaseModel):
+    items: List[LiveStation]
+    gauges_pending: bool = False
+
+
 class SeriesPoint(BaseModel):
     t: datetime
     value: float
